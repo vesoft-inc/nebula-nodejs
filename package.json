@@ -1,0 +1,40 @@
+{
+  "name": "@vesoft/nebula-nodejs",
+  "version": "5.4.0",
+  "description": "NebulaGraph 5.x gRPC client for Node.js",
+  "license": "Apache-2.0",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "files": [
+    "dist",
+    "proto",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "example:basic": "npm run build && node dist/examples/basic-client.js",
+    "example:setup": "npm run build && node dist/examples/setup-nba.js",
+    "example:streaming": "npm run build && node dist/examples/streaming-query.js",
+    "example:pool": "npm run build && node dist/examples/pool-concurrency.js",
+    "example:scan": "npm run build && node dist/examples/scan.js",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "test:integration": "npm run build && node --test dist/test/integration.test.js",
+    "fmt": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format -w proto",
+    "fmt:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format --diff --exit-code proto",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.0",
+    "@grpc/proto-loader": "^0.8.0"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
+    "@types/node": "^22.0.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.7.0"
+  }
+}
