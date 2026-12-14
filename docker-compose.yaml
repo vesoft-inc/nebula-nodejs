@@ -168,7 +168,7 @@ services:
     entrypoint: ""
     command:
       - sh
-      - -c
+      - -ec
       - |
         for attempt in $$(seq 1 30); do
           if ngctl auth passwd -H metad0 -P 9559 -u root -c passwd -p "$${TEST_PASSWORD}" >/dev/null 2>&1; then
@@ -186,7 +186,6 @@ services:
           ngctl svcgrp add-service my_cluster1 --type storaged -H storaged$${index} --port 9779
         done
         ngctl svcgrp init my_cluster1
-        tail -f /dev/null
     depends_on:
       - metad0
       - metad1
