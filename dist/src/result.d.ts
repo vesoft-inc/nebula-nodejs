@@ -1,0 +1,71 @@
+import type { ClientReadableStream } from "@grpc/grpc-js";
+import { ColumnType, ExtraInfo, PlanInfoNode, ValueWrapper } from "./data";
+export declare class ResultRecord implements Iterable<ValueWrapper> {
+    private readonly columnNames;
+    private readonly columnValues;
+    constructor(columnNames: string[], columnValues: ValueWrapper[]);
+    [Symbol.iterator](): Iterator<ValueWrapper>;
+    get(index: number): ValueWrapper;
+    get(columnName: string): ValueWrapper;
+    values(): ValueWrapper[];
+    size(): number;
+    contains(columnName: string): boolean;
+    toString(): string;
+}
+export declare class ResultSet implements Iterable<ResultRecord> {
+    private readonly response;
+    private readonly table;
+    private readonly columns;
+    private readonly size;
+    constructor(response: any);
+    isSucceeded(): boolean;
+    isEmpty(): boolean;
+    getErrorCode(): string;
+    getErrorMessage(): string;
+    getLatency(): bigint;
+    getPlanDesc(): PlanInfoNode;
+    getColumnNames(): string[];
+    rowSize(): bigint;
+    hasNext(): boolean;
+    next(): ResultRecord;
+    getExtraInfo(): ExtraInfo;
+    [Symbol.iterator](): Iterator<ResultRecord>;
+    toString(): string;
+}
+export declare class StreamingResultSet implements AsyncIterable<ResultRecord> {
+    private readonly stream;
+    private readonly release;
+    private readonly queue;
+    private readonly waiters;
+    private schema?;
+    private current?;
+    private final?;
+    private error?;
+    private done;
+    private closed;
+    private released;
+    private constructor();
+    static create(stream: ClientReadableStream<any>, release: () => void): Promise<StreamingResultSet>;
+    private push;
+    private receive;
+    private readUntilMetadata;
+    private readResponse;
+    private acceptMetadata;
+    private acceptBatch;
+    private acceptFinal;
+    private finish;
+    next(): Promise<IteratorResult<ResultRecord>>;
+    [Symbol.asyncIterator](): AsyncIterator<ResultRecord>;
+    rowSize(): number;
+    getColumnNames(): Promise<string[]>;
+    getColumnTypes(): Promise<ColumnType[]>;
+    isSucceeded(): boolean;
+    getErrorCode(): string | undefined;
+    getErrorMessage(): string;
+    getError(): Error | undefined;
+    getLatency(): bigint;
+    getPlanDesc(): PlanInfoNode | undefined;
+    getExtraInfo(): ExtraInfo;
+    isDone(): boolean;
+    close(): void;
+}

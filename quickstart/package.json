@@ -1,0 +1,16 @@
+{
+  "name": "nebula-nodejs-return-one-quickstart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal Node.js project that connects to NebulaGraph and executes RETURN 1",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vesoft/nebula-nodejs": "file:.."
+  }
+}
