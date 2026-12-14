@@ -33,8 +33,6 @@ try {
 }
 ```
 
-
-
 ## Using NebulaPool
 
 ```ts
@@ -59,7 +57,6 @@ try {
   await pool.close();
 }
 ```
-
 
 ## Streaming query
 
@@ -93,7 +90,6 @@ while (nodes.hasNext()) {
 }
 ```
 
-
 ## TLS / mTLS
 
 ```ts
@@ -103,8 +99,6 @@ const client = await NebulaClient.builder("graph.example.com:9669", "root", "pas
   .withTlsCert("/path/to/client.cert", "/path/to/client-private.key") //  mTLS
   .build();
 ```
-
-
 
 ## How to test
 
