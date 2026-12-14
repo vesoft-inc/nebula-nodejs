@@ -6,14 +6,14 @@ on:
 permissions:
   contents: read
 
-# The integration cluster binds graphd to port 3820, so runs must be serialized.
+# The integration clusters bind graphd to ports 3820 and 4820.
 concurrency:
   group: nebula-nodejs-integration
   cancel-in-progress: false
 
 jobs:
   test:
-    name: Unit and connectivity tests
+    name: Unit and integration tests
     runs-on: [self-hosted, linux]
     timeout-minutes: 30
     env:
@@ -21,6 +21,11 @@ jobs:
       IMAGE_GROUP: reg.vesoft-inc.com/vesoft-ng
       IMAGE_VERSION: nightly
       NGCTL_IMAGE_VERSION: nightly
+      NEBULA_TEST_HOST: 127.0.0.1:3820
+      NEBULA_TEST_TLS_HOST: 127.0.0.1:4820
+      NEBULA_TEST_USER: root
+      NEBULA_TEST_PASSWORD: NebulaGraph01
+      NEBULA_TEST_REQUIRE_ALL: "1"
       TZ: UTC
 
     steps:
@@ -44,16 +49,48 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Generate test TLS certificates
+        run: |
+          certs=$(mktemp -d "$RUNNER_TEMP/nebula-tls.XXXXXX")
+          echo "NEBULA_TLS_DIR=$certs" >> "$GITHUB_ENV"
+          mkdir "$certs/server"
+
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=Nebula CI CA" \
+            -keyout "$certs/ca.key" -out "$certs/server/ca.crt"
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=127.0.0.1" \
+            -keyout "$certs/server/server.key" -out "$certs/server.csr"
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=Nebula CI Client" \
+            -keyout "$certs/client.key" -out "$certs/client.csr"
+
+          cat > "$certs/extensions.cnf" <<'EOF'
+          [server]
+          subjectAltName = IP:127.0.0.1
+          extendedKeyUsage = serverAuth
+          [client]
+          extendedKeyUsage = clientAuth
+          EOF
+          openssl x509 -req -days 2 -in "$certs/server.csr" -CA "$certs/server/ca.crt" \
+            -CAkey "$certs/ca.key" -CAcreateserial -extfile "$certs/extensions.cnf" \
+            -extensions server -out "$certs/server/server.crt"
+          openssl x509 -req -days 2 -in "$certs/client.csr" -CA "$certs/server/ca.crt" \
+            -CAkey "$certs/ca.key" -CAserial "$certs/server/ca.srl" -extfile "$certs/extensions.cnf" \
+            -extensions client -out "$certs/client.crt"
+          chmod 644 "$certs/server/server.key"
+          {
+            echo "NEBULA_TLS_SERVER_DIR=$certs/server"
+            echo "NEBULA_TEST_TLS_CA=$certs/server/ca.crt"
+            echo "NEBULA_TEST_TLS_CERT=$certs/client.crt"
+            echo "NEBULA_TEST_TLS_KEY=$certs/client.key"
+          } >> "$GITHUB_ENV"
+
       - name: Start NebulaGraph
         run: |
           docker compose pull
           docker compose up -d
+          docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+            -f docker-compose.tls.yaml up -d
 
-      - name: Run connectivity tests
-        env:
-          NEBULA_TEST_HOST: 127.0.0.1:3820
-          NEBULA_TEST_USER: root
-          NEBULA_TEST_PASSWORD: NebulaGraph01
+      - name: Run connectivity and scan tests
         run: |
           for attempt in $(seq 1 12); do
             if npm run test:integration; then
@@ -66,8 +103,23 @@ jobs:
 
       - name: Print NebulaGraph logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose logs --no-color
+          if [ -n "${NEBULA_TLS_SERVER_DIR:-}" ]; then
+            docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+              -f docker-compose.tls.yaml logs --no-color
+          fi
 
       - name: Stop NebulaGraph
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+      - name: Stop TLS NebulaGraph
+        if: always() && env.NEBULA_TLS_SERVER_DIR != ''
+        run: |
+          docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+            -f docker-compose.tls.yaml down --volumes --remove-orphans
+
+      - name: Remove test TLS certificates
+        if: always() && env.NEBULA_TLS_DIR != ''
+        run: rm -r -- "$NEBULA_TLS_DIR"
