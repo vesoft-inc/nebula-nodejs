@@ -6,7 +6,6 @@ on:
 permissions:
   contents: read
 
-# The integration clusters bind graphd to ports 3820 and 4820.
 concurrency:
   group: nebula-nodejs-integration
   cancel-in-progress: false
@@ -21,8 +20,9 @@ jobs:
       IMAGE_GROUP: reg.vesoft-inc.com/vesoft-ng
       IMAGE_VERSION: nightly
       NGCTL_IMAGE_VERSION: nightly
-      NEBULA_TEST_HOST: 127.0.0.1:3820
-      NEBULA_TEST_TLS_HOST: 127.0.0.1:4820
+      NEBULA_GRAPHD_PORT: "127.0.0.1:0"
+      NEBULA_TLS_GRAPHD_PORT: "127.0.0.1:0"
+      no_grpc_proxy: "127.0.0.1,localhost"
       NEBULA_TEST_USER: root
       NEBULA_TEST_PASSWORD: NebulaGraph01
       NEBULA_TEST_REQUIRE_ALL: "1"
@@ -89,23 +89,46 @@ jobs:
           docker compose up -d
           docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
             -f docker-compose.tls.yaml up -d
+          plain_host=$(docker compose port graphd0 9669)
+          tls_host=$(docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+            -f docker-compose.tls.yaml port graphd0 9669)
+          echo "graphd endpoints: $plain_host (plain), $tls_host (mTLS)"
+          {
+            echo "NEBULA_TEST_HOST=$plain_host"
+            echo "NEBULA_TEST_TLS_HOST=$tls_host"
+          } >> "$GITHUB_ENV"
+
+      - name: Wait for NebulaGraph
+        run: |
+          wait_for_init() {
+            local name="$1" container status
+            shift
+            container=$("$@" ps -a -q console)
+            if [ -z "$container" ]; then
+              echo "$name initialization container was not created"
+              return 1
+            fi
+            if ! status=$(timeout 120s docker wait "$container") || [ "$status" != 0 ]; then
+              echo "$name initialization failed or timed out (exit: ${status:-unavailable})"
+              return 1
+            fi
+          }
+          wait_for_init "plain graphd" docker compose
+          wait_for_init "mTLS graphd" docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+            -f docker-compose.tls.yaml
+          node .github/scripts/wait-for-graphd.cjs
 
       - name: Run connectivity and scan tests
-        run: |
-          for attempt in $(seq 1 12); do
-            if npm run test:integration; then
-              exit 0
-            fi
-            echo "NebulaGraph is not ready yet ($attempt/12)"
-            sleep 10
-          done
-          exit 1
+        run: npm run test:integration
 
       - name: Print NebulaGraph logs on failure
         if: failure()
         run: |
+          docker compose ps -a
           docker compose logs --no-color
           if [ -n "${NEBULA_TLS_SERVER_DIR:-}" ]; then
+            docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
+              -f docker-compose.tls.yaml ps -a
             docker compose -p "${COMPOSE_PROJECT_NAME}-tls" \
               -f docker-compose.tls.yaml logs --no-color
           fi
