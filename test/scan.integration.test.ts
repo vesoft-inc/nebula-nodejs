@@ -21,15 +21,21 @@ async function collect(
   batchLimit: number,
 ) {
   const rows: TableRow[] = [];
+  let columns: string[] | undefined;
   try {
     for (let page = 0; scan.hasNext(); page++) {
       assert.ok(page < batchLimit, "scan did not finish within the expected number of pages");
       const batch = await scan.next();
       assert.deepEqual([...batch.getPropNames()].sort(), [...expectedProperties].sort());
       assert.equal(batch.isEmpty(), batch.getTableRows().length === 0);
+      for (const result of batch.results) {
+        if (result.isEmpty()) continue;
+        columns ??= result.getColumnNames();
+        assert.deepEqual(result.getColumnNames(), columns);
+      }
       rows.push(...batch.getTableRows());
     }
-    return rows;
+    return { rows, columns: columns ?? [] };
   } finally {
     await scan.close();
   }
@@ -128,7 +134,7 @@ for (const endpoint of [
             properties: properties && [...properties],
             batchSize: 1,
           });
-          const rows = await collect(scan, [...expected], ids.length + 1);
+          const { rows } = await collect(scan, [...expected], ids.length + 1);
           const nodes = rows.map((row) => row.getValues()[0].asNode().getProperties());
           const actualIds = nodes.map((node) => {
             assert.deepEqual([...node.keys()].sort(), [...expected].sort());
@@ -154,12 +160,19 @@ for (const endpoint of [
             properties: properties && [...properties],
             batchSize: 1,
           });
-          const rows = await collect(scan, [...expected], 3);
+          const { rows, columns } = await collect(scan, [...expected], 3);
+          const srcIndex = columns.indexOf("src");
+          const dstIndex = columns.indexOf("dst");
+          const edgeIndex = columns.indexOf("edge");
+          assert.ok(
+            srcIndex >= 0 && dstIndex >= 0 && edgeIndex >= 0,
+            `Edge scan columns: ${columns}`,
+          );
           const pairs = rows.map((row) => {
-            const [src, dst, edge] = row.getValues();
-            const from = src.asNode().getProperties().get("id")!.asInt();
-            const to = dst.asNode().getProperties().get("id")!.asInt();
-            const props = edge.asEdge().getProperties();
+            const values = row.getValues();
+            const from = values[srcIndex].asNode().getProperties().get("id")!.asInt();
+            const to = values[dstIndex].asNode().getProperties().get("id")!.asInt();
+            const props = values[edgeIndex].asEdge().getProperties();
             assert.deepEqual([...props.keys()].sort(), [...expected].sort());
             if (props.has("likeness")) assert.equal(props.get("likeness")!.asDouble(), 66.8);
             if (props.has("type\r"))
@@ -193,7 +206,7 @@ for (const endpoint of [
           assert.equal(batch.getTableRows().length, 1);
           assert.ok(batch.results[0].getExtraInfo().getCursor());
           assert.equal(scan.hasNext(), true);
-          const remaining = await collect(scan, ["id"], ids.length);
+          const { rows: remaining } = await collect(scan, ["id"], ids.length);
           assert.ok(remaining.length > 0);
           const primaryKey = (row: TableRow) =>
             row.getValues()[0].asNode().getProperties().get("id")!.asInt();
