@@ -18,10 +18,11 @@
     "example:streaming": "npm run build && node dist/examples/streaming-query.js",
     "example:pool": "npm run build && node dist/examples/pool-concurrency.js",
     "example:scan": "npm run build && node dist/examples/scan.js",
-    "test": "npm run build && node --test dist/test/*.test.js",
+    "test": "npm run test:unit",
+    "test:unit": "npm run build && node --test dist/test/sdk.test.js",
     "test:integration": "npm run build && node --test dist/test/integration.test.js",
-    "fmt": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format -w proto",
-    "fmt:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format --diff --exit-code proto",
+    "fmt": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md,yaml}\" \".github/workflows/*.{yml,yaml}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format -w proto",
+    "fmt:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md,yaml}\" \".github/workflows/*.{yml,yaml}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format --diff --exit-code proto",
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "engines": {

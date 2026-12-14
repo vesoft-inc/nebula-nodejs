@@ -100,7 +100,7 @@ while (nodes.hasNext()) {
 const client = await NebulaClient.builder("graph.example.com:9669", "root", "password")
   .withEnableTls(true)
   .withTlsCa("/path/to/ca.pem")
-  .withTlsCert("/path/to/client.cert", "/path/to/client-private.key") // mTLS
+  .withTlsCert("/path/to/client.cert", "/path/to/client-private.key") //  mTLS
   .build();
 ```
 
