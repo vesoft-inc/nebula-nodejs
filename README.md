@@ -111,9 +111,9 @@ Unit tests directly construct NebulaGraph 5.x vector batch protocol data to veri
 The real-cluster integration tests read credentials from environment variables and never write passwords to files.
 
 ```bash
-NEBULA_TEST_HOST="127.0.0.1:9669" \
-NEBULA_TEST_USER="root" \
-NEBULA_TEST_PASSWORD="your-password" \
+export NEBULA_TEST_HOST="127.0.0.1:9669"
+export NEBULA_TEST_USER="root"
+export NEBULA_TEST_PASSWORD="your-password"
 npm run test:integration
 ```
 
