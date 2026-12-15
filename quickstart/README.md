@@ -23,3 +23,17 @@ query, and node and edge scans. Set `NEBULA_GRAPH` to use a different sample gra
 Use an account with permission to create graph types and graphs and to insert data.
 The sample graph and its data remain available after the run. Re-running the example
 reuses them and ignores duplicate records.
+
+## Query with NebulaPool
+
+After running `npm start` to load the sample data, run the pool example with the same
+environment variables.
+
+```bash
+npm run start:pool
+```
+
+The example submits three player queries concurrently with a pool capped at two clients.
+When both clients are in use, the remaining request waits for one to be returned. Each
+query borrows a client with `getClient()` and returns it in `finally` with `returnClient()`.
+Once every query has settled, the example closes the pool.

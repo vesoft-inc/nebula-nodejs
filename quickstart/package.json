@@ -5,7 +5,8 @@
   "description": "NebulaGraph Node.js quickstart with graph setup, queries, and scans",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "start:pool": "node pool.js"
   },
   "engines": {
     "node": ">=18"
