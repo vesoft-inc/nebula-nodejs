@@ -1,8 +1,8 @@
 {
-  "name": "nebula-nodejs-return-one-quickstart",
+  "name": "nebula-nodejs-quickstart",
   "version": "1.0.0",
   "private": true,
-  "description": "Minimal Node.js project that connects to NebulaGraph and executes RETURN 1",
+  "description": "NebulaGraph Node.js quickstart with graph setup, queries, and scans",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
