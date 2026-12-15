@@ -6,7 +6,13 @@ import { HostAddress } from "./data";
 import { AuthFailedError, ErrorCode, IOError } from "./errors";
 import { ResultSet, StreamingResultSet } from "./result";
 
-export const CLIENT_VERSION = "5.4.0";
+const sourceRoot = join(__dirname, "..");
+const packageRoot = existsSync(join(sourceRoot, "proto", "graph.proto"))
+  ? sourceRoot
+  : join(sourceRoot, "..");
+export const CLIENT_VERSION: string = JSON.parse(
+  readFileSync(join(packageRoot, "package.json"), "utf8"),
+).version;
 const PROTOCOL_VERSION = "5.0.0";
 const DEFAULT_MAX_TIMEOUT = 2_147_483_647;
 
@@ -25,17 +31,14 @@ export interface ClientOptions {
 let serviceConstructor: grpc.ServiceClientConstructor | undefined;
 function graphService(): grpc.ServiceClientConstructor {
   if (serviceConstructor) return serviceConstructor;
-  const local = join(__dirname, "..", "proto", "graph.proto");
-  const packaged = join(__dirname, "..", "..", "proto", "graph.proto");
-  const definition = protoLoader.loadSync(existsSync(local) ? local : packaged, {
+  const protoDir = join(packageRoot, "proto");
+  const definition = protoLoader.loadSync(join(protoDir, "graph.proto"), {
     keepCase: false,
     longs: String,
     enums: String,
     defaults: true,
     oneofs: true,
-    includeDirs: [
-      existsSync(local) ? join(__dirname, "..", "proto") : join(__dirname, "..", "..", "proto"),
-    ],
+    includeDirs: [protoDir],
   });
   const root: any = grpc.loadPackageDefinition(definition);
   return (serviceConstructor = root.nebula.proto.graph.GraphService);

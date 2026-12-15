@@ -1,12 +1,12 @@
 {
-  "name": "@vesoft/nebula-nodejs",
+  "name": "@vesoft-npm/nebula-nodejs",
   "version": "5.4.0",
   "description": "NebulaGraph 5.x gRPC client for Node.js",
   "license": "Apache-2.0",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "files": [
-    "dist",
+    "dist/src",
     "proto",
     "README.md",
     "LICENSE"
@@ -21,6 +21,8 @@
     "test": "npm run test:unit",
     "test:unit": "npm run build && node --test dist/test/sdk.test.js dist/test/scan.test.js",
     "test:integration": "npm run build && node --test dist/test/integration.test.js dist/test/scan.integration.test.js",
+    "deploy-snapshot": "node scripts/deploy-snapshot.cjs",
+    "deploy-release": "node scripts/deploy-release.cjs",
     "fmt": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md,yaml}\" \".github/workflows/*.{yml,yaml}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format -w proto",
     "fmt:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"examples/**/*.ts\" \"*.{json,md,yaml}\" \".github/workflows/*.{yml,yaml}\" && BUF_CACHE_DIR=node_modules/.cache/buf buf format --diff --exit-code proto",
     "lint": "tsc -p tsconfig.json --noEmit"

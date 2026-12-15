@@ -13,7 +13,7 @@ npm run build
 ## Using Client
 
 ```ts
-import { NebulaClient } from "@vesoft/nebula-nodejs";
+import { NebulaClient } from "@vesoft-npm/nebula-nodejs";
 
 const client = await NebulaClient.builder("127.0.0.1:9669,127.0.0.2:9669", "root", "nebula")
   .withConnectTimeoutMills(5000)
@@ -36,7 +36,7 @@ try {
 ## Using NebulaPool
 
 ```ts
-import { NebulaPool } from "@vesoft/nebula-nodejs";
+import { NebulaPool } from "@vesoft-npm/nebula-nodejs";
 
 const pool = await NebulaPool.builder("127.0.0.1:9669", "root", "password")
   .withMaxClientSize(10)
@@ -116,3 +116,23 @@ NEBULA_TEST_USER="root" \
 NEBULA_TEST_PASSWORD="your-password" \
 npm run test:integration
 ```
+
+## Publish a snapshot
+
+Set a new snapshot version and publish it under the npm `snapshot` tag.
+
+```bash
+npm version 5.4.1-snapshot.1 --no-git-tag-version
+npm run deploy-snapshot
+```
+
+The script runs the unit tests and previews the package contents before publishing.
+To run those checks locally, use `npm run deploy-snapshot -- --dry-run`.
+Install the latest snapshot with `npm install @vesoft-npm/nebula-nodejs@snapshot`.
+
+## Publish a release
+
+Set the release version with `npm version 5.4.0 --no-git-tag-version` if needed, then run
+`npm run deploy-release`. The script accepts stable versions such as `5.4.0`, runs the
+unit tests, previews the package, and publishes it under the npm `latest` tag.
+To test and preview the package locally, use `npm run deploy-release -- --dry-run`.

@@ -1,4 +1,4 @@
-const { NebulaClient } = require("@vesoft/nebula-nodejs");
+const { NebulaClient } = require("@vesoft-npm/nebula-nodejs");
 
 function loadConfig() {
   const password = process.env.NEBULA_PASSWORD;
