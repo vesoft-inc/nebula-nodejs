@@ -1,6 +1,6 @@
 import { HostAddress } from "./data";
 import { ResultSet, StreamingResultSet } from "./result";
-export declare const CLIENT_VERSION = "5.4.0";
+export declare const CLIENT_VERSION: string;
 export interface ClientOptions {
     authOptions: Record<string, unknown>;
     connectTimeoutMills: number;

@@ -43,24 +43,25 @@ const node_path_1 = require("node:path");
 const data_1 = require("./data");
 const errors_1 = require("./errors");
 const result_1 = require("./result");
-exports.CLIENT_VERSION = "5.4.0";
+const sourceRoot = (0, node_path_1.join)(__dirname, "..");
+const packageRoot = (0, node_fs_1.existsSync)((0, node_path_1.join)(sourceRoot, "proto", "graph.proto"))
+    ? sourceRoot
+    : (0, node_path_1.join)(sourceRoot, "..");
+exports.CLIENT_VERSION = JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.join)(packageRoot, "package.json"), "utf8")).version;
 const PROTOCOL_VERSION = "5.0.0";
 const DEFAULT_MAX_TIMEOUT = 2_147_483_647;
 let serviceConstructor;
 function graphService() {
     if (serviceConstructor)
         return serviceConstructor;
-    const local = (0, node_path_1.join)(__dirname, "..", "proto", "graph.proto");
-    const packaged = (0, node_path_1.join)(__dirname, "..", "..", "proto", "graph.proto");
-    const definition = protoLoader.loadSync((0, node_fs_1.existsSync)(local) ? local : packaged, {
+    const protoDir = (0, node_path_1.join)(packageRoot, "proto");
+    const definition = protoLoader.loadSync((0, node_path_1.join)(protoDir, "graph.proto"), {
         keepCase: false,
         longs: String,
         enums: String,
         defaults: true,
         oneofs: true,
-        includeDirs: [
-            (0, node_fs_1.existsSync)(local) ? (0, node_path_1.join)(__dirname, "..", "proto") : (0, node_path_1.join)(__dirname, "..", "..", "proto"),
-        ],
+        includeDirs: [protoDir],
     });
     const root = grpc.loadPackageDefinition(definition);
     return (serviceConstructor = root.nebula.proto.graph.GraphService);
